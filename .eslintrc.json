@@ -45,6 +45,11 @@
     "node_modules/",
     "*.generated.ts",
     "coverage",
+    "src/app/auth/auth-function.ts",
+    "src/app/home/home-function.ts",
+    "src/app/linkuser/linkuser-function.ts",
+    "src/app/login/login-function.ts",
+    "src/app/logout/logout-function.ts",
     "!.projenrc.ts",
     "!projenrc/**/*.ts"
   ],

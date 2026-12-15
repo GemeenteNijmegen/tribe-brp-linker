@@ -1,19 +1,29 @@
 import { GemeenteNijmegenCdkApp } from '@gemeentenijmegen/projen-project-type';
-import { javascript } from 'projen';
+import { Transform } from 'projen/lib/javascript';
 
 const project = new GemeenteNijmegenCdkApp({
-  cdkVersion: '2.45.0',
+  cdkVersion: '2.1.0',
   defaultReleaseBranch: 'main',
   name: 'tribe-brp-linker',
   projenrcTs: true,
   repository: 'https://github.com/GemeenteNijmegen/tribe-brp-linker.git',
+  typecheckTests: true,
+  tsconfig: {
+    compilerOptions: {
+      isolatedModules: true,
+    },
+  },
+  tsconfigDev: {
+    // relatief aan test/, voor de mustache typedeclaratie in src/app/decs.d.ts
+    include: ['../src/**/*.d.ts'],
+  },
   deps: [
+    '@gemeentenijmegen/projen-project-type',
     '@aws-sdk/client-dynamodb',
     '@aws-sdk/client-secrets-manager',
     '@aws-sdk/client-ssm',
     '@gemeentenijmegen/apiclient',
     '@gemeentenijmegen/apigateway-http',
-    '@gemeentenijmegen/aws-constructs',
     '@gemeentenijmegen/cross-region-parameters',
     '@gemeentenijmegen/session',
     '@gemeentenijmegen/utils',
@@ -26,7 +36,6 @@ const project = new GemeenteNijmegenCdkApp({
   ],
   devDeps: [
     '@aws-sdk/types',
-    '@gemeentenijmegen/projen-project-type',
     '@glen/jest-raw-loader',
     '@types/cookie',
     '@types/mustache',
@@ -39,8 +48,8 @@ const project = new GemeenteNijmegenCdkApp({
       testPathIgnorePatterns: ['/node_modules/', '/cdk.out', '/test/playwright'],
       roots: ['src', 'test'],
       transform: {
-        '\\.[jt]sx?$': new javascript.Transform('ts-jest'),
-        '^.+\\.mustache$': new javascript.Transform('@glen/jest-raw-loader'),
+        '\\.[jt]sx?$': new Transform('ts-jest'),
+        '^.+\\.mustache$': new Transform('@glen/jest-raw-loader'),
       },
       moduleFileExtensions: [
         'js', 'json', 'jsx', 'ts', 'tsx', 'node', 'mustache',

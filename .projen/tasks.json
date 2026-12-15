@@ -37,7 +37,7 @@
         "BUMPFILE": "dist/version.txt",
         "RELEASETAG": "dist/releasetag.txt",
         "RELEASE_TAG_PREFIX": "",
-        "BUMP_PACKAGE": "commit-and-tag-version@^12"
+        "BUMP_PACKAGE": "commit-and-tag-version@^13"
       },
       "steps": [
         {
@@ -101,6 +101,7 @@
             "--target=node24",
             "--platform=node",
             "--outfile=assets/app/auth/auth.lambda/index.js",
+            "--packages=bundle",
             "--tsconfig=test/tsconfig.json",
             "--external:@aws-sdk/*",
             "--loader:.mustache=text"
@@ -120,6 +121,7 @@
             "--target=node24",
             "--platform=node",
             "--outfile=assets/app/auth/auth.lambda/index.js",
+            "--packages=bundle",
             "--tsconfig=test/tsconfig.json",
             "--external:@aws-sdk/*",
             "--loader:.mustache=text",
@@ -140,6 +142,7 @@
             "--target=node24",
             "--platform=node",
             "--outfile=assets/app/home/home.lambda/index.js",
+            "--packages=bundle",
             "--tsconfig=test/tsconfig.json",
             "--external:@aws-sdk/*",
             "--loader:.mustache=text"
@@ -159,6 +162,7 @@
             "--target=node24",
             "--platform=node",
             "--outfile=assets/app/home/home.lambda/index.js",
+            "--packages=bundle",
             "--tsconfig=test/tsconfig.json",
             "--external:@aws-sdk/*",
             "--loader:.mustache=text",
@@ -179,6 +183,7 @@
             "--target=node24",
             "--platform=node",
             "--outfile=assets/app/linkuser/linkuser.lambda/index.js",
+            "--packages=bundle",
             "--tsconfig=test/tsconfig.json",
             "--external:@aws-sdk/*",
             "--loader:.mustache=text"
@@ -198,6 +203,7 @@
             "--target=node24",
             "--platform=node",
             "--outfile=assets/app/linkuser/linkuser.lambda/index.js",
+            "--packages=bundle",
             "--tsconfig=test/tsconfig.json",
             "--external:@aws-sdk/*",
             "--loader:.mustache=text",
@@ -218,6 +224,7 @@
             "--target=node24",
             "--platform=node",
             "--outfile=assets/app/login/login.lambda/index.js",
+            "--packages=bundle",
             "--tsconfig=test/tsconfig.json",
             "--external:@aws-sdk/*",
             "--loader:.mustache=text"
@@ -237,6 +244,7 @@
             "--target=node24",
             "--platform=node",
             "--outfile=assets/app/login/login.lambda/index.js",
+            "--packages=bundle",
             "--tsconfig=test/tsconfig.json",
             "--external:@aws-sdk/*",
             "--loader:.mustache=text",
@@ -257,6 +265,7 @@
             "--target=node24",
             "--platform=node",
             "--outfile=assets/app/logout/logout.lambda/index.js",
+            "--packages=bundle",
             "--tsconfig=test/tsconfig.json",
             "--external:@aws-sdk/*",
             "--loader:.mustache=text"
@@ -276,6 +285,7 @@
             "--target=node24",
             "--platform=node",
             "--outfile=assets/app/logout/logout.lambda/index.js",
+            "--packages=bundle",
             "--tsconfig=test/tsconfig.json",
             "--external:@aws-sdk/*",
             "--loader:.mustache=text",
@@ -297,17 +307,13 @@
       "name": "clobber",
       "description": "hard resets to HEAD of origin and cleans the local repo",
       "env": {
-        "BRANCH": "$(git branch --show-current)"
+        "BRANCH": "$(git branch --show-current)",
+        "HEAD_COMMIT": "$(git rev-parse --short HEAD)"
       },
       "steps": [
         {
-          "execArgs": [
-            "git",
-            "checkout",
-            "-b",
-            "scratch"
-          ],
-          "name": "save current HEAD in \"scratch\" branch"
+          "exec": "git checkout -B \"scratch-$HEAD_COMMIT\"",
+          "name": "save current HEAD in a \"scratch-<commit>\" branch"
         },
         {
           "exec": "git checkout \"$BRANCH\""
@@ -333,7 +339,7 @@
           "name": "clean all untracked files"
         },
         {
-          "say": "ready to rock! (unpushed commits are under the \"scratch\" branch)"
+          "say": "ready to rock! (unpushed commits are under a \"scratch-<commit>\" branch)"
         }
       ],
       "condition": "git diff --exit-code > /dev/null"
@@ -451,6 +457,15 @@
         }
       ]
     },
+    "lint": {
+      "name": "lint",
+      "description": "Lint synthesized CloudFormation templates",
+      "steps": [
+        {
+          "exec": "cfn-lint cdk.out/**/*.template.json -i W3005 W2001"
+        }
+      ]
+    },
     "package": {
       "name": "package",
       "description": "Creates the distribution package",
@@ -516,7 +531,8 @@
         {
           "exec": "git diff --ignore-space-at-eol --exit-code"
         }
-      ]
+      ],
+      "condition": "git log --oneline -1 | grep -v \"chore(release):\" > /dev/null"
     },
     "synth": {
       "name": "synth",
@@ -548,12 +564,24 @@
       "description": "Run tests",
       "steps": [
         {
+          "name": "Type-check the test suite",
+          "execArgs": [
+            "tsc",
+            "--noEmit",
+            "-p",
+            "test/tsconfig.json"
+          ]
+        },
+        {
           "execArgs": [
             "jest",
             "--passWithNoTests",
             "--updateSnapshot"
           ],
-          "receiveArgs": true
+          "receiveArgs": true,
+          "env": {
+            "NODE_OPTIONS": "--experimental-vm-modules"
+          }
         },
         {
           "spawn": "eslint"
@@ -568,7 +596,10 @@
           "execArgs": [
             "jest",
             "--watch"
-          ]
+          ],
+          "env": {
+            "NODE_OPTIONS": "--experimental-vm-modules"
+          }
         }
       ]
     },
@@ -581,7 +612,7 @@
         "BUMPFILE": "dist/version.txt",
         "RELEASETAG": "dist/releasetag.txt",
         "RELEASE_TAG_PREFIX": "",
-        "BUMP_PACKAGE": "commit-and-tag-version@^12"
+        "BUMP_PACKAGE": "commit-and-tag-version@^13"
       },
       "steps": [
         {
@@ -599,13 +630,13 @@
         {
           "execArgs": [
             "npx",
-            "npm-check-updates@20",
+            "npm-check-updates@22",
             "--upgrade",
             "--target=minor",
             "--peer",
             "--no-deprecated",
             "--dep=dev,prod,peer,optional",
-            "--filter=@aws-sdk/types,@gemeentenijmegen/projen-project-type,@glen/jest-raw-loader,@types/cookie,@types/jest,@types/mustache,@types/node,aws-sdk-client-mock,axios-mock-adapter,esbuild,eslint-import-resolver-typescript,eslint-plugin-import,jest,projen,ts-jest,ts-node,typescript,@aws-sdk/client-dynamodb,@aws-sdk/client-secrets-manager,@aws-sdk/client-ssm,@gemeentenijmegen/apiclient,@gemeentenijmegen/apigateway-http,@gemeentenijmegen/aws-constructs,@gemeentenijmegen/cross-region-parameters,@gemeentenijmegen/session,@gemeentenijmegen/utils,@types/aws-lambda,axios,cookie,dotenv,mustache,openid-client"
+            "--filter=@aws-sdk/types,@glen/jest-raw-loader,@types/cookie,@types/mustache,aws-sdk-client-mock,axios-mock-adapter,esbuild,eslint-import-resolver-typescript,eslint-plugin-import,projen,ts-node,@aws-sdk/client-dynamodb,@aws-sdk/client-secrets-manager,@aws-sdk/client-ssm,@gemeentenijmegen/apiclient,@gemeentenijmegen/apigateway-http,@gemeentenijmegen/aws-constructs,@gemeentenijmegen/cross-region-parameters,@gemeentenijmegen/projen-project-type,@gemeentenijmegen/session,@gemeentenijmegen/utils,@types/aws-lambda,axios,cookie,dotenv,mustache,openid-client"
           ]
         },
         {
@@ -616,7 +647,6 @@
             "npm",
             "update",
             "@aws-sdk/types",
-            "@gemeentenijmegen/projen-project-type",
             "@glen/jest-raw-loader",
             "@stylistic/eslint-plugin",
             "@types/cookie",
@@ -633,8 +663,8 @@
             "eslint-import-resolver-typescript",
             "eslint-plugin-import",
             "eslint",
-            "jest",
             "jest-junit",
+            "jest",
             "projen",
             "ts-jest",
             "ts-node",
@@ -646,6 +676,7 @@
             "@gemeentenijmegen/apigateway-http",
             "@gemeentenijmegen/aws-constructs",
             "@gemeentenijmegen/cross-region-parameters",
+            "@gemeentenijmegen/projen-project-type",
             "@gemeentenijmegen/session",
             "@gemeentenijmegen/utils",
             "@types/aws-lambda",
