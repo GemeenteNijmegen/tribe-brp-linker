@@ -1,7 +1,11 @@
 const { GemeenteNijmegenCdkApp } = require('@gemeentenijmegen/projen-project-type');
+const { javascript } = require('projen');
 
 const project = new GemeenteNijmegenCdkApp({
   cdkVersion: '2.45.0',
+  projenVersion: '0.105.35',
+  projenrcTs: true,
+  packageManager: javascript.NodePackageManager.NPM,
   defaultReleaseBranch: 'main',
   name: 'tribe-brp-linker',
   repository: 'https://github.com/GemeenteNijmegen/tribe-brp-linker.git',
